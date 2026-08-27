@@ -1,0 +1,49 @@
+{
+  "algorithm": "Random Forest Classifier",
+  "n_estimators": 100,
+  "max_depth": 7,
+  "total_samples": 1200,
+  "train_samples": 960,
+  "test_samples": 240,
+  "accuracy": 92.92,
+  "precision": 72.88,
+  "recall": 97.73,
+  "f1_score": 83.5,
+  "confusion_matrix": {
+    "true_negative": 180,
+    "false_positive": 16,
+    "false_negative": 1,
+    "true_positive": 43
+  },
+  "feature_importances": [
+    {
+      "feature": "GPA",
+      "importance": 25.95
+    },
+    {
+      "feature": "Assignment Completion",
+      "importance": 20.96
+    },
+    {
+      "feature": "Attendance",
+      "importance": 17.97
+    },
+    {
+      "feature": "Study Hours",
+      "importance": 15.62
+    },
+    {
+      "feature": "Failed Subjects",
+      "importance": 11.78
+    },
+    {
+      "feature": "Internal Exam Marks",
+      "importance": 6.22
+    },
+    {
+      "feature": "Participation Level",
+      "importance": 1.5
+    }
+  ],
+  "note": "Demo predictions are based on synthetic training data and are intended for demonstration purposes."
+}

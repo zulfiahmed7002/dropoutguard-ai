@@ -1,0 +1,259 @@
+{% extends "base.html" %}
+
+{% block title %}Risk Prediction - DropoutGuard AI{% endblock %}
+{% block breadcrumb %}Risk Prediction{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2 class="page-title">Predict Student Dropout Risk</h2>
+    <p class="page-subtitle">Enter academic and engagement information to identify early warning signals.</p>
+  </div>
+  <div style="display: flex; gap: 10px;">
+    <button type="button" onclick="resetPredictForm()" class="btn btn-outline">
+      <i data-lucide="rotate-ccw" style="width:16px;height:16px;"></i>
+      <span>Reset Form</span>
+    </button>
+  </div>
+</div>
+
+<!-- 1-Click Judge Demo Presets -->
+<div class="card" style="margin-bottom: 24px; padding: 20px 24px;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+    <div style="display:flex;align-items:center;gap:8px;">
+      <i data-lucide="zap" style="color:var(--primary);width:18px;height:18px;"></i>
+      <span style="font-weight:700;font-size:0.92rem;color:var(--text-main);">1-Click Judge Demo Scenarios</span>
+    </div>
+    <span style="font-size:0.75rem;color:var(--text-muted);">Quickly test model response with predefined archetypes</span>
+  </div>
+
+  <div class="scenario-presets-bar" id="scenario-presets-container">
+    <button type="button" class="preset-btn" onclick="loadScenario('high')">
+      <div class="preset-title">
+        <span>Scenario 1: High Risk</span>
+        <span class="badge badge-high" style="font-size:0.68rem;">Critical</span>
+      </div>
+      <div class="preset-desc">Low attendance (48%), 3 backlogs, low test marks, low study hours</div>
+    </button>
+
+    <button type="button" class="preset-btn" onclick="loadScenario('medium')">
+      <div class="preset-title">
+        <span>Scenario 2: Medium Risk</span>
+        <span class="badge badge-medium" style="font-size:0.68rem;">Moderate</span>
+      </div>
+      <div class="preset-desc">Borderline attendance (68%), 1 backlog, GPA 6.2, moderate assignments</div>
+    </button>
+
+    <button type="button" class="preset-btn" onclick="loadScenario('low')">
+      <div class="preset-title">
+        <span>Scenario 3: Low Risk</span>
+        <span class="badge badge-low" style="font-size:0.68rem;">Healthy</span>
+      </div>
+      <div class="preset-desc">High attendance (94%), GPA 8.9, 0 backlogs, high study hours</div>
+    </button>
+  </div>
+</div>
+
+<!-- Main Prediction Layout: Form on Left, Dynamic Result on Right -->
+<div class="predict-layout">
+  <!-- Input Form Card -->
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h3 class="card-title">Student Profile & Academic Metrics</h3>
+        <p class="card-subtitle">All fields are evaluated by the trained Random Forest Classifier</p>
+      </div>
+    </div>
+    <form id="predict-form" onsubmit="runPrediction(event)">
+      <div class="card-body">
+        <!-- Student Identity -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+          <div class="form-group">
+            <label class="form-label" for="p_name">Student Name *</label>
+            <input type="text" id="p_name" class="form-control" placeholder="e.g. Arun Kumar" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="p_department">Department *</label>
+            <select id="p_department" class="form-control form-select" required>
+              <option value="CSE">Computer Science (CSE)</option>
+              <option value="ECE">Electronics & Comm (ECE)</option>
+              <option value="ME">Mechanical Eng (ME)</option>
+              <option value="IT">Information Tech (IT)</option>
+              <option value="CE">Civil Eng (CE)</option>
+              <option value="AI&DS">AI & Data Science (AI&DS)</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+          <div class="form-group">
+            <label class="form-label" for="p_year">Academic Year *</label>
+            <select id="p_year" class="form-control form-select" required>
+              <option value="1st Year">1st Year</option>
+              <option value="2nd Year" selected>2nd Year</option>
+              <option value="3rd Year">3rd Year</option>
+              <option value="4th Year">4th Year</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="p_attendance">Attendance (%) *</label>
+            <input type="number" id="p_attendance" class="form-control" min="0" max="100" step="0.5" placeholder="e.g. 54.0" required>
+            <span class="form-hint">Institutional threshold: 75%</span>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+          <div class="form-group">
+            <label class="form-label" for="p_gpa">Cumulative GPA (0-10) *</label>
+            <input type="number" id="p_gpa" class="form-control" min="0" max="10" step="0.05" placeholder="e.g. 5.4" required>
+            <span class="form-hint">Previous semester cumulative</span>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="p_internal">Internal Marks (%) *</label>
+            <input type="number" id="p_internal" class="form-control" min="0" max="100" step="0.5" placeholder="e.g. 45.0" required>
+            <span class="form-hint">Midterm test score average</span>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+          <div class="form-group">
+            <label class="form-label" for="p_assignments">Assignment Completion (%) *</label>
+            <input type="number" id="p_assignments" class="form-control" min="0" max="100" step="0.5" placeholder="e.g. 42.0" required>
+            <span class="form-hint">Coursework submission percentage</span>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="p_failed">Failed Backlogs (Count) *</label>
+            <input type="number" id="p_failed" class="form-control" min="0" max="12" placeholder="e.g. 2" required>
+            <span class="form-hint">Number of un-cleared subjects</span>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+          <div class="form-group">
+            <label class="form-label" for="p_study_hours">Study Hours / Week *</label>
+            <input type="number" id="p_study_hours" class="form-control" min="0" max="80" step="0.5" placeholder="e.g. 5.0" required>
+            <span class="form-hint">Independent study outside lectures</span>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="p_participation">Classroom Participation *</label>
+            <select id="p_participation" class="form-control form-select" required>
+              <option value="Low">Low (Minimal engagement)</option>
+              <option value="Medium" selected>Medium (Standard engagement)</option>
+              <option value="High">High (Active participant)</option>
+            </select>
+            <span class="form-hint">Instructor feedback level</span>
+          </div>
+        </div>
+
+        <button type="submit" id="predict-btn" class="btn btn-primary" style="width:100%;padding:13px;margin-top:8px;font-size:0.95rem;">
+          <i data-lucide="sparkles" style="width:18px;height:18px;"></i>
+          <span>Analyze Risk</span>
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Dynamic Prediction Results Panel -->
+  <div id="prediction-result-panel" class="card" style="position: sticky; top: 92px;">
+    <div class="card-header">
+      <div>
+        <h3 class="card-title">Risk Assessment Summary</h3>
+        <p class="card-subtitle">Real-time inference via Random Forest Classifier</p>
+      </div>
+      <div id="result-status-badge">
+        <span class="badge badge-neutral">Ready to Analyze</span>
+      </div>
+    </div>
+
+    <div class="card-body">
+      <!-- Default Placeholder State -->
+      <div id="result-empty-state" style="text-align:center;padding:48px 20px;">
+        <div style="width:54px;height:54px;border-radius:var(--radius-full);background:var(--primary-light);color:var(--primary);display:inline-flex;align-items:center;justify-content:center;margin-bottom:14px;">
+          <i data-lucide="brain" style="width:28px;height:28px;"></i>
+        </div>
+        <h4 style="font-size:1.05rem;font-weight:600;margin-bottom:6px;">Awaiting Input Parameters</h4>
+        <p style="font-size:0.82rem;color:var(--text-secondary);max-width:320px;margin:0 auto 16px;">
+          Enter student academic indicators on the left, or click a 1-Click Judge Scenario to preview instant predictions.
+        </p>
+        <button type="button" class="btn btn-outline btn-sm" onclick="loadScenario('high')">
+          <i data-lucide="play" style="width:14px;height:14px;"></i>
+          <span>Run Demo Scenario 1</span>
+        </button>
+      </div>
+
+      <!-- Live Calculated Result View (Hidden until prediction runs) -->
+      <div id="result-content-view" style="display: none;">
+        <!-- Circular Risk Gauge Card -->
+        <div class="risk-gauge-card" style="margin-bottom: 20px;">
+          <div class="gauge-svg-container">
+            <svg width="180" height="180" viewBox="0 0 180 180">
+              <circle class="gauge-bg" cx="90" cy="90" r="72" />
+              <circle id="gauge-progress-circle" class="gauge-progress" cx="90" cy="90" r="72" stroke-dasharray="452.39" stroke-dashoffset="452.39" />
+            </svg>
+            <div class="gauge-inner-text">
+              <div class="gauge-score" id="res-score-text">0%</div>
+              <div class="gauge-score-label">PREDICTED RISK</div>
+            </div>
+          </div>
+          <div id="res-tier-badge" style="display:inline-block;">
+            <span class="badge badge-high" style="font-size:0.88rem;padding:6px 16px;">HIGH RISK</span>
+          </div>
+          <p id="res-student-meta" style="font-size:0.8rem;color:var(--text-secondary);margin-top:10px;">
+            Student: Arun Kumar (CSE, 2nd Year)
+          </p>
+        </div>
+
+        <!-- Section: Why is this student at risk? -->
+        <div style="margin-bottom: 20px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <h4 style="font-size:0.92rem;font-weight:700;color:var(--text-main);">Why is this student at risk?</h4>
+            <span style="font-size:0.72rem;color:var(--text-muted);">Key Risk Indicators</span>
+          </div>
+          <div class="factor-list" id="res-factors-list">
+            <!-- Rendered dynamically -->
+          </div>
+        </div>
+
+        <!-- Section: Recommended Early Intervention -->
+        <div style="margin-bottom: 20px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <h4 style="font-size:0.92rem;font-weight:700;color:var(--text-main);">Recommended Early Intervention</h4>
+            <span class="badge badge-neutral" style="font-size:0.7rem;">Action Plan</span>
+          </div>
+          <div class="intervention-list" id="res-recommendations-list">
+            <!-- Rendered dynamically -->
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div style="display:flex;gap:10px;margin-top:16px;">
+          <button type="button" id="save-to-db-btn" onclick="savePredictionToDirectory()" class="btn btn-primary" style="flex:1;">
+            <i data-lucide="user-check" style="width:16px;height:16px;"></i>
+            <span>Save to Directory</span>
+          </button>
+          <button type="button" onclick="window.print()" class="btn btn-outline" title="Print this report">
+            <i data-lucide="printer" style="width:16px;height:16px;"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Ethical AI Support Disclaimer -->
+<div class="disclaimer-banner" style="margin-top:28px;">
+  <i data-lucide="shield-check" style="width:20px;height:20px;"></i>
+  <div>
+    <strong>Ethical AI Notice:</strong> This prediction is an early-warning support tool and should not be used as the sole basis for academic decisions. DropoutGuard AI identifies engagement friction indicators to empower faculty mentors with timely intervention recommendations.
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/predict.js') }}"></script>
+{% endblock %}

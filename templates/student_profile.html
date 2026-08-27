@@ -1,0 +1,345 @@
+{% extends "base.html" %}
+
+{% block title %}{{ student.name }} - Student Profile | DropoutGuard AI{% endblock %}
+{% block breadcrumb %}<a href="{{ url_for('students') }}" style="color:var(--text-secondary);">Students</a> / {{ student.name }}{% endblock %}
+
+{% block content %}
+<!-- Student Header Banner -->
+<div class="card" style="margin-bottom: 24px; padding: 24px;">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:20px;">
+    <div style="display:flex;align-items:center;gap:18px;">
+      <div class="user-avatar" style="width:64px;height:64px;font-size:1.4rem;font-weight:700;background:linear-gradient(135deg, #2563eb, #1d4ed8);">
+        {{ student.name[:2].upper() }}
+      </div>
+      <div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <h2 style="font-size:1.6rem;font-weight:700;color:var(--text-main);letter-spacing:-0.02em;">{{ student.name }}</h2>
+          <span class="badge {% if student.risk_level == 'HIGH' %}badge-high{% elif student.risk_level == 'MEDIUM' %}badge-medium{% else %}badge-low{% endif %}" style="font-size:0.8rem;padding:5px 12px;">
+            <span class="badge-dot"></span>
+            {{ student.risk_level }} RISK
+          </span>
+        </div>
+        <p style="font-size:0.9rem;color:var(--text-secondary);margin-top:2px;">
+          {{ student.department }} Engineering &bull; {{ student.year }} &bull; ID: <code>{{ student.student_id }}</code> &bull; {{ student.email }}
+        </p>
+      </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div style="display:flex;gap:10px;">
+      <button onclick="openInterventionModal()" class="btn btn-primary">
+        <i data-lucide="clipboard-check" style="width:16px;height:16px;"></i>
+        <span>Log Intervention</span>
+      </button>
+      <button onclick="window.print()" class="btn btn-outline" title="Print Student Summary">
+        <i data-lucide="printer" style="width:16px;height:16px;"></i>
+        <span>Print Summary</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Key Performance Indicators (7 Cards) -->
+<div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(150px, 1fr));gap:14px;margin-bottom:24px;">
+  <!-- Risk Score -->
+  <div class="kpi-card" style="padding:16px;">
+    <span class="kpi-label" style="font-size:0.72rem;">Predicted Risk</span>
+    <div class="kpi-value" style="font-size:1.65rem;margin:4px 0;{% if student.risk_level == 'HIGH' %}color:var(--risk-high);{% elif student.risk_level == 'MEDIUM' %}color:var(--risk-med);{% else %}color:var(--risk-low);{% endif %}">
+      {{ student.risk_score }}%
+    </div>
+    <span style="font-size:0.75rem;color:var(--text-muted);">Model Confidence: High</span>
+  </div>
+
+  <!-- Attendance -->
+  <div class="kpi-card" style="padding:16px;">
+    <span class="kpi-label" style="font-size:0.72rem;">Attendance</span>
+    <div class="kpi-value" style="font-size:1.65rem;margin:4px 0;{% if student.attendance < 75 %}color:var(--risk-high);{% else %}color:var(--risk-low);{% endif %}">
+      {{ student.attendance }}%
+    </div>
+    <span style="font-size:0.75rem;color:var(--text-muted);">Threshold: 75%</span>
+  </div>
+
+  <!-- GPA -->
+  <div class="kpi-card" style="padding:16px;">
+    <span class="kpi-label" style="font-size:0.72rem;">Cumulative GPA</span>
+    <div class="kpi-value" style="font-size:1.65rem;margin:4px 0;{% if student.gpa < 6.0 %}color:var(--risk-high);{% else %}color:var(--text-main);{% endif %}">
+      {{ "%.2f"|format(student.gpa) }}
+    </div>
+    <span style="font-size:0.75rem;color:var(--text-muted);">Scale: 0.0 - 10.0</span>
+  </div>
+
+  <!-- Internal Marks -->
+  <div class="kpi-card" style="padding:16px;">
+    <span class="kpi-label" style="font-size:0.72rem;">Internal Marks</span>
+    <div class="kpi-value" style="font-size:1.65rem;margin:4px 0;{% if student.internal_marks < 50 %}color:var(--risk-high);{% else %}color:var(--text-main);{% endif %}">
+      {{ student.internal_marks }}%
+    </div>
+    <span style="font-size:0.75rem;color:var(--text-muted);">Mid-term average</span>
+  </div>
+
+  <!-- Assignments -->
+  <div class="kpi-card" style="padding:16px;">
+    <span class="kpi-label" style="font-size:0.72rem;">Assignments</span>
+    <div class="kpi-value" style="font-size:1.65rem;margin:4px 0;{% if student.assignment_completion < 60 %}color:var(--risk-med);{% else %}color:var(--text-main);{% endif %}">
+      {{ student.assignment_completion }}%
+    </div>
+    <span style="font-size:0.75rem;color:var(--text-muted);">Submission rate</span>
+  </div>
+
+  <!-- Failed Subjects -->
+  <div class="kpi-card" style="padding:16px;">
+    <span class="kpi-label" style="font-size:0.72rem;">Failed Backlogs</span>
+    <div class="kpi-value" style="font-size:1.65rem;margin:4px 0;{% if student.failed_subjects > 0 %}color:var(--risk-high);{% else %}color:var(--risk-low);{% endif %}">
+      {{ student.failed_subjects }}
+    </div>
+    <span style="font-size:0.75rem;color:var(--text-muted);">Active backlogs</span>
+  </div>
+
+  <!-- Study Hours -->
+  <div class="kpi-card" style="padding:16px;">
+    <span class="kpi-label" style="font-size:0.72rem;">Study Hours</span>
+    <div class="kpi-value" style="font-size:1.65rem;margin:4px 0;color:var(--text-main);">
+      {{ student.study_hours }} <span style="font-size:0.85rem;font-weight:500;color:var(--text-muted);">h/wk</span>
+    </div>
+    <span style="font-size:0.75rem;color:var(--text-muted);">Class: {{ student.participation }}</span>
+  </div>
+</div>
+
+<!-- Performance Trajectory & Risk Factor Breakdown -->
+<div class="dashboard-grid">
+  <!-- Trend Chart -->
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h3 class="card-title">Historical Performance Trajectory</h3>
+        <p class="card-subtitle">Monthly tracking of predicted risk score vs student attendance</p>
+      </div>
+      <span class="badge badge-neutral">Semester Progress</span>
+    </div>
+    <div class="card-body">
+      <div class="chart-container" style="height: 280px;">
+        <canvas id="studentTrendChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Key Risk Indicators -->
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h3 class="card-title">Key Risk Indicators</h3>
+        <p class="card-subtitle">Primary friction areas derived from model feature contributions</p>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="factor-list">
+        {% for factor in factors %}
+        <div class="factor-item">
+          <div class="factor-header">
+            <span class="factor-title">{{ factor.title }}</span>
+            <span class="factor-value">{{ factor.value }}</span>
+          </div>
+          <p class="factor-desc">{{ factor.description }}</p>
+          <div class="factor-bar-bg">
+            <div class="factor-bar-fill {% if factor.severity == 'High' %}high{% elif factor.severity == 'Medium' %}medium{% elif factor.severity == 'Low' %}low{% else %}positive{% endif %}" style="width: {{ factor.contribution_pct or 60 }}%;"></div>
+          </div>
+        </div>
+        {% else %}
+        <div class="factor-item">
+          <div class="factor-header">
+            <span class="factor-title">Optimal Standing</span>
+            <span class="factor-value">Positive</span>
+          </div>
+          <p class="factor-desc">Student demonstrates steady engagement with no critical friction signals.</p>
+          <div class="factor-bar-bg">
+            <div class="factor-bar-fill positive" style="width: 100%;"></div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Early Intervention Plan & Historical Intervention Log -->
+<div class="dashboard-grid" style="margin-bottom:0;">
+  <!-- Intervention Recommendations Action Plan -->
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h3 class="card-title">Recommended Early Intervention Plan</h3>
+        <p class="card-subtitle">Actionable guidance tailored to student's specific risk tier</p>
+      </div>
+      <span class="badge {% if student.risk_level == 'HIGH' %}badge-high{% elif student.risk_level == 'MEDIUM' %}badge-medium{% else %}badge-low{% endif %}">
+        {{ student.risk_level }} Protocol
+      </span>
+    </div>
+    <div class="card-body">
+      <div class="intervention-list">
+        {% if student.risk_level == 'HIGH' %}
+          <div class="intervention-item urgent">
+            <i data-lucide="alert-triangle" style="color:var(--risk-high);flex-shrink:0;"></i>
+            <div class="intervention-content">
+              <h4>Schedule Immediate Faculty Counselling</h4>
+              <p>Arrange a 1-on-1 counseling session with the academic advisor to understand attendance hurdles and personal difficulties.</p>
+            </div>
+          </div>
+          <div class="intervention-item high">
+            <i data-lucide="user-plus" style="color:var(--risk-med);flex-shrink:0;"></i>
+            <div class="intervention-content">
+              <h4>Assign Peer Academic Mentor</h4>
+              <p>Pair with a top-performing 4th-year student tutor for weekly homework review and structured study sessions.</p>
+            </div>
+          </div>
+          <div class="intervention-item high">
+            <i data-lucide="calendar" style="color:var(--risk-med);flex-shrink:0;"></i>
+            <div class="intervention-content">
+              <h4>Personalized Recovery & Backlog Plan</h4>
+              <p>Formulate a module-by-module catchup schedule to prepare for supplementary examinations in {{ student.failed_subjects or 1 }} backlog subjects.</p>
+            </div>
+          </div>
+          <div class="intervention-item">
+            <i data-lucide="bell-ring" style="color:var(--primary);flex-shrink:0;"></i>
+            <div class="intervention-content">
+              <h4>Weekly Attendance Watchlist</h4>
+              <p>Enable automated weekly status updates to ensure attendance recovers above the 75% institutional cutoff.</p>
+            </div>
+          </div>
+        {% elif student.risk_level == 'MEDIUM' %}
+          <div class="intervention-item high">
+            <i data-lucide="clock" style="color:var(--risk-med);flex-shrink:0;"></i>
+            <div class="intervention-content">
+              <h4>Bi-Weekly Progress Check-in</h4>
+              <p>Schedule brief check-ins with course instructors to track internal assessment performance and test prep.</p>
+            </div>
+          </div>
+          <div class="intervention-item">
+            <i data-lucide="book-open" style="color:var(--primary);flex-shrink:0;"></i>
+            <div class="intervention-content">
+              <h4>Coursework & Assignment Coaching</h4>
+              <p>Provide supplementary learning resources and question banks to boost assignment completion rate.</p>
+            </div>
+          </div>
+          <div class="intervention-item standard">
+            <i data-lucide="check" style="color:var(--risk-low);flex-shrink:0;"></i>
+            <div class="intervention-content">
+              <h4>Attendance Stability Monitoring</h4>
+              <p>Monitor attendance trends to prevent border-line attendance from dipping into critical range.</p>
+            </div>
+          </div>
+        {% else %}
+          <div class="intervention-item standard">
+            <i data-lucide="award" style="color:var(--risk-low);flex-shrink:0;"></i>
+            <div class="intervention-content">
+              <h4>Maintain Consistent Academic Trajectory</h4>
+              <p>Student is performing smoothly. Continue routine end-of-semester milestone reviews.</p>
+            </div>
+          </div>
+          <div class="intervention-item standard">
+            <i data-lucide="sparkles" style="color:var(--risk-low);flex-shrink:0;"></i>
+            <div class="intervention-content">
+              <h4>Encourage Advanced Project Participation</h4>
+              <p>Recommend student for departmental research tracks, hackathons, or honor societies.</p>
+            </div>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Historical Interventions Log -->
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h3 class="card-title">Intervention & Mentoring Log</h3>
+        <p class="card-subtitle">Recorded counselling sessions and advisor notes</p>
+      </div>
+      <button onclick="openInterventionModal()" class="btn btn-outline btn-sm">
+        <i data-lucide="plus" style="width:14px;height:14px;"></i>
+        <span>Add Note</span>
+      </button>
+    </div>
+    <div class="card-body" style="padding:16px;">
+      <div id="interventions-container" style="display:flex;flex-direction:column;gap:12px;">
+        {% for itv in interventions %}
+        <div style="padding:12px 14px;border:1px solid var(--border-subtle);border-radius:var(--radius-md);background:#ffffff;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+            <span style="font-weight:600;font-size:0.86rem;color:var(--text-main);">{{ itv.type }}</span>
+            <span class="badge {% if itv.status == 'Completed' %}badge-low{% else %}badge-medium{% endif %}" style="font-size:0.7rem;">{{ itv.status }}</span>
+          </div>
+          <p style="font-size:0.78rem;color:var(--text-secondary);margin-bottom:6px;">{{ itv.notes }}</p>
+          <div style="font-size:0.72rem;color:var(--text-muted);display:flex;justify-content:space-between;">
+            <span>By: {{ itv.faculty }}</span>
+            <span>{{ itv.created_at[:10] }}</span>
+          </div>
+        </div>
+        {% else %}
+        <div style="text-align:center;padding:32px;color:var(--text-muted);font-size:0.84rem;">
+          No previous interventions recorded for this student.
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Log Intervention -->
+<div class="modal-backdrop" id="intervention-modal">
+  <div class="modal-dialog">
+    <div class="modal-header">
+      <h3 class="modal-title">Log Student Intervention</h3>
+      <button class="modal-close" onclick="closeInterventionModal()"><i data-lucide="x"></i></button>
+    </div>
+    <form id="intervention-form" onsubmit="submitIntervention(event, {{ student.id }})">
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label" for="itv_type">Intervention Action *</label>
+          <select id="itv_type" name="type" class="form-control form-select" required>
+            <option value="Faculty Counselling">Faculty Counselling Session</option>
+            <option value="Academic Mentor Assigned">Academic Mentor Assigned</option>
+            <option value="Attendance Warning Notice">Attendance Warning Notice</option>
+            <option value="Personalized Study Plan">Personalized Study Plan Created</option>
+            <option value="Remedial Coaching Enrollment">Remedial Coaching Enrollment</option>
+            <option value="Parent-Teacher Meeting">Parent-Teacher Meeting</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="itv_status">Current Status *</label>
+          <select id="itv_status" name="status" class="form-control form-select" required>
+            <option value="Scheduled">Scheduled</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Completed">Completed</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="itv_faculty">Faculty / Advisor *</label>
+          <input type="text" id="itv_faculty" name="faculty" class="form-control" value="Prof. Admin (Academic Retention Director)" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="itv_notes">Session Notes & Action Items *</label>
+          <textarea id="itv_notes" name="notes" class="form-control" rows="3" placeholder="Describe the discussion points, student response, and agreed next steps..." required></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeInterventionModal()">Cancel</button>
+        <button type="submit" id="save-itv-btn" class="btn btn-primary">
+          <i data-lucide="check" style="width:16px;height:16px;"></i>
+          <span>Save Intervention Log</span>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  window.STUDENT_HISTORY = {{ history|tojson }};
+  window.STUDENT_DATA = {{ student|tojson }};
+</script>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/student_profile.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,217 @@
+{% extends "base.html" %}
+
+{% block title %}Students Directory - DropoutGuard AI{% endblock %}
+{% block breadcrumb %}Students{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2 class="page-title">Student Retention Directory</h2>
+    <p class="page-subtitle">Monitor academic performance indicators and intervention statuses.</p>
+  </div>
+  <div style="display: flex; gap: 10px;">
+    <button onclick="openAddStudentModal()" class="btn btn-primary">
+      <i data-lucide="user-plus" style="width:16px;height:16px;"></i>
+      <span>Add Student</span>
+    </button>
+  </div>
+</div>
+
+<!-- Filters and Search Toolbar -->
+<div class="card" style="margin-bottom: 24px; padding: 18px 24px;">
+  <div class="filter-bar" style="margin-bottom: 0;">
+    <!-- Search Bar -->
+    <div class="search-input-wrapper">
+      <i data-lucide="search"></i>
+      <input type="text" id="student-search-input" class="form-control" placeholder="Search by name, student ID, or email...">
+    </div>
+
+    <!-- Filter Dropdowns -->
+    <div class="filter-actions">
+      <div>
+        <select id="filter-dept" class="form-control form-select" style="min-width: 140px;">
+          <option value="ALL">All Departments</option>
+          <option value="CSE">CSE</option>
+          <option value="ECE">ECE</option>
+          <option value="ME">ME</option>
+          <option value="IT">IT</option>
+          <option value="CE">CE</option>
+          <option value="AI&DS">AI&DS</option>
+        </select>
+      </div>
+
+      <div>
+        <select id="filter-risk" class="form-control form-select" style="min-width: 140px;">
+          <option value="ALL">All Risk Levels</option>
+          <option value="HIGH">High Risk (≥ 70%)</option>
+          <option value="MEDIUM">Medium Risk (40-69%)</option>
+          <option value="LOW">Low Risk (< 40%)</option>
+        </select>
+      </div>
+
+      <div>
+        <select id="sort-by" class="form-control form-select" style="min-width: 160px;">
+          <option value="risk_score_desc">Risk Score (High → Low)</option>
+          <option value="risk_score_asc">Risk Score (Low → High)</option>
+          <option value="attendance_asc">Attendance (Lowest First)</option>
+          <option value="gpa_asc">GPA (Lowest First)</option>
+          <option value="name_asc">Name (A → Z)</option>
+        </select>
+      </div>
+
+      <button id="reset-filters-btn" class="btn btn-outline" title="Reset all filters">
+        <i data-lucide="rotate-ccw" style="width:14px;height:14px;"></i>
+        <span>Reset</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Students Data Table -->
+<div class="card">
+  <div class="table-responsive">
+    <table class="data-table" id="students-table">
+      <thead>
+        <tr>
+          <th>Student</th>
+          <th>Department</th>
+          <th>Year</th>
+          <th>Attendance</th>
+          <th>GPA</th>
+          <th>Risk Score</th>
+          <th>Risk Level</th>
+          <th style="text-align:right;">Action</th>
+        </tr>
+      </thead>
+      <tbody id="students-tbody">
+        <tr>
+          <td colspan="8" style="text-align:center;padding:40px;color:var(--text-muted);">
+            Loading student directory...
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pagination Footer -->
+  <div style="padding:16px 24px;border-top:1px solid var(--border-subtle);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;background:var(--border-light);">
+    <div style="font-size:0.82rem;color:var(--text-secondary);" id="pagination-info">
+      Showing 0 to 0 of 0 students
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <button id="prev-page-btn" class="btn btn-outline btn-sm" disabled>
+        <i data-lucide="chevron-left" style="width:14px;height:14px;"></i>
+        <span>Previous</span>
+      </button>
+      <span id="current-page-badge" style="font-size:0.82rem;font-weight:600;padding:4px 10px;background:#ffffff;border:1px solid var(--border-subtle);border-radius:var(--radius-sm);">Page 1</span>
+      <button id="next-page-btn" class="btn btn-outline btn-sm" disabled>
+        <span>Next</span>
+        <i data-lucide="chevron-right" style="width:14px;height:14px;"></i>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Student Modal with Real-time ML Inference -->
+<div class="modal-backdrop" id="add-student-modal">
+  <div class="modal-dialog">
+    <div class="modal-header">
+      <h3 class="modal-title">Enroll New Student</h3>
+      <button class="modal-close" onclick="closeAddStudentModal()"><i data-lucide="x"></i></button>
+    </div>
+    <form id="add-student-form">
+      <div class="modal-body">
+        <p style="font-size:0.82rem;color:var(--text-secondary);margin-bottom:16px;">
+          Enter student academic background. The ML model will automatically calculate retention risk on submission.
+        </p>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+          <div class="form-group">
+            <label class="form-label" for="m_name">Full Name *</label>
+            <input type="text" id="m_name" name="name" class="form-control" placeholder="e.g. Vikram Malhotra" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="m_student_id">Student ID</label>
+            <input type="text" id="m_student_id" name="student_id" class="form-control" placeholder="Auto-generated if blank">
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+          <div class="form-group">
+            <label class="form-label" for="m_department">Department *</label>
+            <select id="m_department" name="department" class="form-control form-select" required>
+              <option value="CSE">Computer Science (CSE)</option>
+              <option value="ECE">Electronics (ECE)</option>
+              <option value="ME">Mechanical (ME)</option>
+              <option value="IT">Information Tech (IT)</option>
+              <option value="CE">Civil Eng (CE)</option>
+              <option value="AI&DS">AI & Data Science (AI&DS)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="m_year">Academic Year *</label>
+            <select id="m_year" name="year" class="form-control form-select" required>
+              <option value="1st Year">1st Year</option>
+              <option value="2nd Year" selected>2nd Year</option>
+              <option value="3rd Year">3rd Year</option>
+              <option value="4th Year">4th Year</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+          <div class="form-group">
+            <label class="form-label" for="m_attendance">Attendance (%) *</label>
+            <input type="number" id="m_attendance" name="attendance" class="form-control" min="0" max="100" step="0.5" value="75.0" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="m_gpa">Previous GPA (0-10) *</label>
+            <input type="number" id="m_gpa" name="gpa" class="form-control" min="0" max="10" step="0.05" value="6.8" required>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+          <div class="form-group">
+            <label class="form-label" for="m_internal">Internal Marks (%) *</label>
+            <input type="number" id="m_internal" name="internal_marks" class="form-control" min="0" max="100" step="0.5" value="65.0" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="m_assignments">Assignment Completion (%) *</label>
+            <input type="number" id="m_assignments" name="assignment_completion" class="form-control" min="0" max="100" step="0.5" value="70.0" required>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;">
+          <div class="form-group">
+            <label class="form-label" for="m_failed">Backlogs *</label>
+            <input type="number" id="m_failed" name="failed_subjects" class="form-control" min="0" max="10" value="0" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="m_study_hours">Study Hrs/Wk *</label>
+            <input type="number" id="m_study_hours" name="study_hours" class="form-control" min="0" max="80" step="0.5" value="12.0" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="m_participation">Engagement *</label>
+            <select id="m_participation" name="participation" class="form-control form-select" required>
+              <option value="Low">Low</option>
+              <option value="Medium" selected>Medium</option>
+              <option value="High">High</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeAddStudentModal()">Cancel</button>
+        <button type="submit" id="save-student-btn" class="btn btn-primary">
+          <i data-lucide="check" style="width:16px;height:16px;"></i>
+          <span>Save & Analyze Risk</span>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/students.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}DropoutGuard AI - Student Risk Prediction Platform{% endblock %}</title>
+  
+  <!-- Modern Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Chart.js 4.x -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Core Stylesheets -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/toast.css') }}">
+
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  <div class="app-layout">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="brand-logo">
+          <i data-lucide="shield-alert" style="width:20px;height:20px;"></i>
+        </div>
+        <div>
+          <h1 class="brand-title">DropoutGuard <span style="color:#60a5fa;font-size:0.85em;">AI</span></h1>
+          <p class="brand-tagline">Early Retention Intelligence</p>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <span class="nav-section-title">Navigation</span>
+        
+        <a href="{{ url_for('dashboard') }}" class="nav-item {% if active_page == 'dashboard' %}active{% endif %}" id="nav-dashboard">
+          <i data-lucide="layout-dashboard"></i>
+          <span>Dashboard</span>
+        </a>
+        
+        <a href="{{ url_for('students') }}" class="nav-item {% if active_page == 'students' %}active{% endif %}" id="nav-students">
+          <i data-lucide="users"></i>
+          <span>Students</span>
+        </a>
+        
+        <a href="{{ url_for('predict') }}" class="nav-item {% if active_page == 'predict' %}active{% endif %}" id="nav-predict">
+          <i data-lucide="sparkles"></i>
+          <span>Risk Prediction</span>
+        </a>
+        
+        <a href="{{ url_for('analytics') }}" class="nav-item {% if active_page == 'analytics' %}active{% endif %}" id="nav-analytics">
+          <i data-lucide="bar-chart-3"></i>
+          <span>Analytics</span>
+        </a>
+
+        <span class="nav-section-title" style="margin-top: 14px;">Administration</span>
+
+        <a href="javascript:void(0)" onclick="showProfileModal()" class="nav-item">
+          <i data-lucide="user-check"></i>
+          <span>Faculty Profile</span>
+        </a>
+
+        <a href="javascript:void(0)" onclick="showToast('Institutional policy settings are locked in demo mode.', 'info')" class="nav-item">
+          <i data-lucide="settings"></i>
+          <span>Settings</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-profile-card">
+          <div class="user-avatar">
+            AD
+          </div>
+          <div class="user-info">
+            <div class="user-name">Prof. Admin</div>
+            <div class="user-role">Retention Director</div>
+          </div>
+          <a href="{{ url_for('logout') }}" class="logout-btn" title="Sign out">
+            <i data-lucide="log-out" style="width:16px;height:16px;"></i>
+          </a>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="main-wrapper">
+      <!-- Top Header Navigation -->
+      <header class="top-header">
+        <div class="header-left">
+          <button class="mobile-menu-toggle" id="mobile-toggle" aria-label="Toggle menu">
+            <i data-lucide="menu" style="width:20px;height:20px;"></i>
+          </button>
+          <div class="page-breadcrumb">
+            <span>DropoutGuard AI</span>
+            <span>/</span>
+            <span class="breadcrumb-active">{% block breadcrumb %}Dashboard{% endblock %}</span>
+          </div>
+        </div>
+
+        <div class="header-right">
+          <div class="status-indicator">
+            <div class="status-dot"></div>
+            <span>ML Engine Active (v1.4)</span>
+          </div>
+
+          <a href="{{ url_for('predict') }}" class="btn btn-primary btn-sm">
+            <i data-lucide="sparkles" style="width:14px;height:14px;"></i>
+            <span>Quick Predict</span>
+          </a>
+        </div>
+      </header>
+
+      <!-- Page Content -->
+      <main class="page-container">
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- Faculty Profile Modal -->
+  <div class="modal-backdrop" id="profile-modal">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="modal-title">Faculty / Admin Profile</h3>
+        <button class="modal-close" onclick="closeProfileModal()"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div style="display:flex;align-items:center;gap:16px;margin-bottom:20px;">
+          <div class="user-avatar" style="width:54px;height:54px;font-size:1.2rem;background:#2563eb;">AD</div>
+          <div>
+            <h4 style="font-size:1.1rem;font-weight:700;">Prof. Admin</h4>
+            <p style="font-size:0.85rem;color:var(--text-secondary);">Director of Academic Retention & Student Success</p>
+            <span class="badge badge-neutral" style="margin-top:4px;">Institutional Admin Access</span>
+          </div>
+        </div>
+        <div style="background:var(--border-light);padding:14px;border-radius:var(--radius-md);font-size:0.85rem;display:flex;flex-direction:column;gap:8px;">
+          <div><strong>Email:</strong> admin@dropoutguard.ai</div>
+          <div><strong>Department:</strong> Dean's Academic Council</div>
+          <div><strong>Model Connected:</strong> scikit-learn Random Forest Classifier (7 Features)</div>
+          <div><strong>Active Dataset:</strong> 1,200 Student Records</div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeProfileModal()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Global Application Scripts -->
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  {% block extra_scripts %}{% endblock %}
+  <script>
+    // Initialize Lucide Icons
+    lucide.createIcons();
+  </script>
+</body>
+</html>

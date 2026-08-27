@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - DropoutGuard AI{% endblock %}
+{% block breadcrumb %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2 class="page-title">Good morning, Admin</h2>
+    <p class="page-subtitle">Here's an overview of student retention risk.</p>
+  </div>
+  <div style="display: flex; gap: 10px;">
+    <a href="{{ url_for('predict') }}" class="btn btn-outline">
+      <i data-lucide="plus-circle" style="width:16px;height:16px;"></i>
+      <span>New Risk Assessment</span>
+    </a>
+    <button onclick="window.print()" class="btn btn-outline" title="Export Dashboard PDF">
+      <i data-lucide="printer" style="width:16px;height:16px;"></i>
+      <span>Export Report</span>
+    </button>
+  </div>
+</div>
+
+<!-- Top KPI Cards -->
+<div class="kpi-grid">
+  <!-- Card 1: Total Students -->
+  <div class="kpi-card" id="kpi-total-card">
+    <div class="kpi-card-header">
+      <span class="kpi-label">Total Students</span>
+      <div class="kpi-icon-badge blue">
+        <i data-lucide="users" style="width:18px;height:18px;"></i>
+      </div>
+    </div>
+    <div class="kpi-value" id="kpi-total-val">--</div>
+    <div class="kpi-footer">
+      <span class="trend-badge down-good">
+        <i data-lucide="trending-up" style="width:12px;height:12px;"></i> Active
+      </span>
+      <span>Across all 6 engineering depts</span>
+    </div>
+  </div>
+
+  <!-- Card 2: High Risk -->
+  <div class="kpi-card" id="kpi-high-card">
+    <div class="kpi-card-header">
+      <span class="kpi-label">High Risk</span>
+      <div class="kpi-icon-badge red">
+        <i data-lucide="alert-triangle" style="width:18px;height:18px;"></i>
+      </div>
+    </div>
+    <div class="kpi-value" id="kpi-high-val" style="color: var(--risk-high);">--</div>
+    <div class="kpi-footer">
+      <span class="trend-badge up-bad" id="kpi-high-pct">--%</span>
+      <span>Requires immediate counselling</span>
+    </div>
+  </div>
+
+  <!-- Card 3: Medium Risk -->
+  <div class="kpi-card" id="kpi-med-card">
+    <div class="kpi-card-header">
+      <span class="kpi-label">Medium Risk</span>
+      <div class="kpi-icon-badge amber">
+        <i data-lucide="alert-circle" style="width:18px;height:18px;"></i>
+      </div>
+    </div>
+    <div class="kpi-value" id="kpi-med-val" style="color: var(--risk-med);">--</div>
+    <div class="kpi-footer">
+      <span class="trend-badge neutral" id="kpi-med-pct">--%</span>
+      <span>Watchlist & academic review</span>
+    </div>
+  </div>
+
+  <!-- Card 4: Low Risk -->
+  <div class="kpi-card" id="kpi-low-card">
+    <div class="kpi-card-header">
+      <span class="kpi-label">Low Risk</span>
+      <div class="kpi-icon-badge green">
+        <i data-lucide="check-circle" style="width:18px;height:18px;"></i>
+      </div>
+    </div>
+    <div class="kpi-value" id="kpi-low-val" style="color: var(--risk-low);">--</div>
+    <div class="kpi-footer">
+      <span class="trend-badge down-good" id="kpi-low-pct">--%</span>
+      <span>Optimal retention standing</span>
+    </div>
+  </div>
+</div>
+
+<!-- Charts Section: Distribution & Trends -->
+<div class="dashboard-grid">
+  <!-- Chart A: Risk Trend Line Chart -->
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h3 class="card-title">Retention Risk Trajectory</h3>
+        <p class="card-subtitle">Historical student risk vs average attendance over past semesters</p>
+      </div>
+      <div class="badge badge-neutral" style="font-size:0.75rem;">6-Month Trend</div>
+    </div>
+    <div class="card-body">
+      <div class="chart-container" style="height: 280px;">
+        <canvas id="trendChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chart B: Risk Distribution Donut Chart -->
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h3 class="card-title">Risk Distribution</h3>
+        <p class="card-subtitle">Current proportion of student cohort</p>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="chart-container" style="height: 280px; position: relative;">
+        <canvas id="distributionChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Bottom Section: High-Risk Students Table & Attention Cards -->
+<div class="dashboard-grid" style="margin-bottom: 0;">
+  <!-- Section C: High-Risk Students Table -->
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h3 class="card-title">High-Risk Students</h3>
+        <p class="card-subtitle">Students flagged by Random Forest model with risk score ≥ 70%</p>
+      </div>
+      <a href="{{ url_for('students') }}?risk_level=HIGH" class="btn btn-outline btn-sm">
+        <span>View All</span>
+        <i data-lucide="arrow-right" style="width:14px;height:14px;"></i>
+      </a>
+    </div>
+    <div class="table-responsive">
+      <table class="data-table" id="high-risk-table">
+        <thead>
+          <tr>
+            <th>Student</th>
+            <th>Department</th>
+            <th>Attendance</th>
+            <th>GPA</th>
+            <th>Risk Score</th>
+            <th>Risk Level</th>
+            <th style="text-align:right;">Action</th>
+          </tr>
+        </thead>
+        <tbody id="high-risk-tbody">
+          <tr>
+            <td colspan="7" style="text-align:center;padding:32px;color:var(--text-muted);">
+              Loading high risk student data...
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Section D: Students Needing Attention -->
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h3 class="card-title">Students Needing Attention</h3>
+        <p class="card-subtitle">Top 5 students requiring urgent early intervention</p>
+      </div>
+      <span class="badge badge-high">Priority Alert</span>
+    </div>
+    <div class="card-body" style="padding: 16px;">
+      <div class="attention-list" id="attention-list-container">
+        <!-- Rendered dynamically via dashboard.js -->
+        <div style="text-align:center;padding:24px;color:var(--text-muted);font-size:0.85rem;">
+          Loading priority list...
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Ethical AI Support Disclaimer -->
+<div class="disclaimer-banner">
+  <i data-lucide="info" style="width:18px;height:18px;"></i>
+  <div>
+    <strong>Decision Support Advisory:</strong> This prediction is an early-warning support tool and should not be used as the sole basis for academic decisions. Model explanations are derived from feature contribution weights to assist faculty mentorship.
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}
